@@ -86,12 +86,51 @@ export async function sendSms(phone: string, message: string): Promise<SmsResult
   return { sent: false, reason: "rejected", detail: code || `HTTP ${response.status}` };
 }
 
-/** The reset code message, kept here so both the wording and the code agree. */
+/*
+ * Both of these are registered templates with the telecom operators, under the
+ * sender name Refad Fund and the خدمي classification.
+ *
+ * The operator checks every message against the registered text at send time —
+ * msegat does not review content and cannot vouch for it — so wording that
+ * drifts from what was registered is simply refused, and a member silently
+ * stops receiving their code. Change the text here and the template has to be
+ * amended too, in the same breath.
+ *
+ * The rules that shape the wording below, from the CST governance msegat
+ * applies: a template may not begin or end with a variable (4.1), a variable
+ * is at most 30 characters (4.3), there are at most two of them (4.4), and
+ * together they are at most 40% of the text (4.5).
+ *
+ * Registered exactly as follows, msegat writing variables as #Var1#:
+ *
+ *   رمز إعادة تعيين كلمة المرور هو #Var1# ولا تشاركه مع أحد
+ *
+ *   أهلاً بك #Var1# في صندوق رفاد
+ *   تم تفعيل حسابك بنجاح. يسعدنا تواجدك معنا لمتابعة كافة الأخبار والمستجدات
+ *
+ * Held here so the registered wording and the sent wording can be compared
+ * without opening the msegat console. If one is edited, edit both.
+ */
+
+/**
+ * The reset code message.
+ *
+ * The code sits mid-sentence because it has to: ending on the variable breaks
+ * 4.1, and leading with it breaks the same rule from the other side. The
+ * warning that follows is the text that rule obliges, and it is the one thing
+ * worth saying after an OTP anyway.
+ */
 export function passwordResetMessage(code: string) {
-  return `رمز إعادة تعيين كلمة المرور الخاص بك هو: ${code}`;
+  return `رمز إعادة تعيين كلمة المرور هو ${code} ولا تشاركه مع أحد`;
 }
 
-/** Sent once an admin approves a registration request. */
+/**
+ * Sent once an admin approves a registration request.
+ *
+ * The newline is in the fixed text, which 4.6 permits — it bans newlines in a
+ * variable's value, and firstName is taken from a trimmed, whitespace-split
+ * name, so none can reach it.
+ */
 export function welcomeMessage(firstName: string) {
   return `أهلاً بك ${firstName} في صندوق رفاد\nتم تفعيل حسابك بنجاح. يسعدنا تواجدك معنا لمتابعة كافة الأخبار والمستجدات`;
 }
