@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { gregorianToHijri, hijriToGregorian, HIJRI_MONTH_NAMES } from "@/lib/hijri";
+import { hijriYearOptions } from "@/lib/hijri-range";
 
 const selectClasses =
   "w-full rounded-lg border border-neutral-300 px-2 py-2.5 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500";
@@ -40,10 +41,7 @@ export function HijriDateInput({
   }, [day, month, year]);
 
   const days = useMemo(() => Array.from({ length: 30 }, (_, i) => i + 1), []);
-  const years = useMemo(
-    () => Array.from({ length: 100 }, (_, i) => currentHijriYear - i),
-    [currentHijriYear]
-  );
+  const years = useMemo(() => hijriYearOptions(currentHijriYear), [currentHijriYear]);
 
   return (
     <div>

@@ -32,9 +32,22 @@ const AVATAR_CY = -NODE_HEIGHT / 2;
 // Matches the placeholder MemberPhoto shows for a board member with no photo:
 // the same lucide glyph at half the circle, on the same tinted ground.
 const AVATAR_ICON_SIZE = AVATAR_RADIUS;
-const ZOOM_MIN = 0.3;
+// Far enough out to hold the whole line at once, which is what sets the
+// number: the tree is near seventy thousand pixels wide across four hundred
+// and forty members, so anything above about 0.02 shows a fraction of it and
+// the old 0.3 showed a fifteenth. Cards are three pixels across here and
+// nothing is readable — the view is the shape of the family, not its names.
+const ZOOM_MIN = 0.02;
 const ZOOM_MAX = 2;
-const ZOOM_STEP = 0.2;
+/**
+ * What one press of the minus button multiplies the view by; the plus button
+ * divides by it. A proportion rather than an amount, because the range spans a
+ * hundredfold and no fixed amount reads the same at both ends of it.
+ *
+ * 0.7 takes about thirteen presses to cross the whole range, and each one is
+ * a visible change without losing one's place.
+ */
+const ZOOM_STEP_FACTOR = 0.7;
 const ZOOM_DEFAULT = 1;
 // Landing zoom for the signed-in member: the closest the view allows, so the
 // card is as large as it can get. Follows ZOOM_MAX if that limit ever changes.
@@ -400,8 +413,27 @@ export function FamilyTreeView({
     );
   };
 
-  const zoomIn = () => applyZoom(Math.min(ZOOM_MAX, +(zoom + ZOOM_STEP).toFixed(2)));
-  const zoomOut = () => applyZoom(Math.max(ZOOM_MIN, +(zoom - ZOOM_STEP).toFixed(2)));
+  /**
+   * Each press multiplies rather than adds, so every one changes the view by
+   * the same proportion wherever it is pressed.
+   *
+   * Subtracting a fixed amount cannot serve this range. Between 0.02 and 2 the
+   * view spans a hundredfold, and a step of 0.2 is a fifth of the way at the
+   * top and five times the whole floor at the bottom: the last press out used
+   * to collapse the tree tenfold in one go, from 0.2 straight down to 0.02.
+   * Multiplying gives 1 -> 0.7 -> 0.49 and so on, which reads as one steady
+   * movement in and out.
+   *
+   * Rounded to three places because two cannot tell 0.024 from 0.02 and the
+   * bottom of the range would stall there.
+   */
+  const scaleZoom = (factor: number) =>
+    applyZoom(
+      Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, +(zoom * factor).toFixed(3)))
+    );
+
+  const zoomIn = () => scaleZoom(1 / ZOOM_STEP_FACTOR);
+  const zoomOut = () => scaleZoom(ZOOM_STEP_FACTOR);
   const zoomReset = () => applyZoom(ZOOM_DEFAULT);
 
   /**
